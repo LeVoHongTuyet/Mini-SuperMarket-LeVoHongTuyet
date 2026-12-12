@@ -1,5 +1,6 @@
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using System.Windows.Forms;
+using System.Net.Http.Headers;
 
 namespace MiniSupermarket.WinForms {
     public partial class FormCustomerManagement : Form {
@@ -10,6 +11,13 @@ namespace MiniSupermarket.WinForms {
 
         public FormCustomerManagement() {
             InitializeComponent();
+            btnDelete.Enabled = SessionManager.CurrentRole == "Admin";
+
+            // Đính kèm Token vào Header theo chuẩn Bearer Authentication
+            if (!string.IsNullOrEmpty(SessionManager.JwtToken))
+            {
+                _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", SessionManager.JwtToken);
+            }
         }
 
         // Tự động tải danh sách khách hàng khi mở Form
@@ -98,6 +106,12 @@ namespace MiniSupermarket.WinForms {
 
         // Nút XÓA (DELETE)
         private async void btnDelete_Click(object sender, EventArgs e) {
+            if (SessionManager.CurrentRole != "Admin")
+            {
+                MessageBox.Show("Chỉ Admin được phép xóa khách hàng!", "Không có quyền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (string.IsNullOrEmpty(txtCustomerId.Text)) {
                 MessageBox.Show("Vui lòng chọn khách hàng cần xóa!", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
