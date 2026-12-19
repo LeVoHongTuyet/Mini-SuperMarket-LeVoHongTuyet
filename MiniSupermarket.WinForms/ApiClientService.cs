@@ -11,12 +11,18 @@ namespace MiniSupermarket.WinForms
             BaseAddress = new Uri("https://localhost:7123/api/") // nhớ chỉnh port phù hợp
         };
 
-        // Hàm gọi API đăng nhập lấy Token
-        public static async Task<bool> LoginAsync(string username, string password)
+        public static HttpClient Client => _client;
+        public static void Logout()
         {
+            SessionManager.CurrentUsername = string.Empty;
             SessionManager.JwtToken = string.Empty;
             SessionManager.CurrentRole = string.Empty;
             _client.DefaultRequestHeaders.Authorization = null;
+        }
+
+        public static async Task<bool> LoginAsync(string username, string password)
+        {
+            Logout();
 
             var loginObj = new { Username = username, Password = password };
             using var response = await _client.PostAsJsonAsync("auth/login", loginObj);
@@ -29,6 +35,8 @@ namespace MiniSupermarket.WinForms
                 // Trích xuất Token và Role lưu vào lớp tĩnh SessionManager dùng chung toàn ứng dụng
                 SessionManager.JwtToken = doc.RootElement.GetProperty("token").GetString() ?? string.Empty;
                 SessionManager.CurrentRole = doc.RootElement.GetProperty("role").GetString() ?? string.Empty;
+                SessionManager.CurrentUsername = username;
+                _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", SessionManager.JwtToken);
                 return !string.IsNullOrEmpty(SessionManager.JwtToken);
             }
 

@@ -1,26 +1,30 @@
 ﻿using System.Net.Http.Json;
 using System.Windows.Forms;
-using System.Net.Http.Headers;
 
 namespace MiniSupermarket.WinForms {
     public partial class FormCustomerManagement : Form {
-        // Kết nối đến API /api/customers (Đảm bảo Port khớp với Backend của bạn)
-        private static readonly HttpClient _client = new HttpClient {
-            BaseAddress = new Uri("https://localhost:7123/api/")
-        };
+        private static HttpClient _client => ApiClientService.Client;
+        private readonly AddressPicker addressPicker;
 
         public FormCustomerManagement() {
             InitializeComponent();
-            AddProductNavigation();
+            addressPicker = new AddressPicker(txtAddress);
+            Controls.Add(addressPicker);
+            dgvCustomers.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCellsExceptHeaders;
+            dgvCustomers.ColumnAdded += (_, e) =>
+            {
+                if (e.Column.DataPropertyName == nameof(CustomerDto.Address))
+                {
+                    e.Column.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+                    e.Column.DefaultCellStyle.Padding = new Padding(5, 7, 5, 7);
+                }
+            };
+            Shown += async (_, _) => await addressPicker.LoadPlacesAsync();
             btnDelete.Enabled = SessionManager.CurrentRole == "Admin";
             if (!btnDelete.Enabled) btnDelete.Text = "Xóa (Chỉ Admin)";
             Text = $"Mộc Garden - Quản lý Khách hàng - {SessionManager.CurrentRole}";
 
-            // Đính kèm Token vào Header theo chuẩn Bearer Authentication
-            if (!string.IsNullOrEmpty(SessionManager.JwtToken))
-            {
-                _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", SessionManager.JwtToken);
-            }
+
         }
 
         // Tự động tải danh sách khách hàng khi mở Form
@@ -50,7 +54,7 @@ namespace MiniSupermarket.WinForms {
                 txtCustomerId.Text = row.Cells["CustomerId"].Value?.ToString() ?? string.Empty;
                 txtCustomerName.Text = row.Cells["CustomerName"].Value?.ToString() ?? string.Empty;
                 txtPhoneNumber.Text = row.Cells["PhoneNumber"].Value?.ToString() ?? string.Empty;
-                txtAddress.Text = row.Cells["Address"].Value?.ToString() ?? string.Empty;
+                addressPicker.SetAddress(row.Cells["Address"].Value?.ToString() ?? string.Empty);
                 txtRewardPoints.Text = row.Cells["RewardPoints"].Value?.ToString() ?? "0";
                 cboMembershipRank.Text = row.Cells["MembershipRank"].Value?.ToString() ?? "Chuẩn";
             }
@@ -60,10 +64,11 @@ namespace MiniSupermarket.WinForms {
         private async void btnAdd_Click(object sender, EventArgs e) {
             int.TryParse(txtRewardPoints.Text, out int points);
 
+            if (!addressPicker.TryGetAddress(out var address)) return;
             var newCustomer = new {
                 CustomerName = txtCustomerName.Text.Trim(),
                 PhoneNumber = txtPhoneNumber.Text.Trim(),
-                Address = txtAddress.Text.Trim(),
+                Address = address,
                 RewardPoints = points,
                 MembershipRank = string.IsNullOrWhiteSpace(cboMembershipRank.Text) ? "Chuẩn" : cboMembershipRank.Text
             };
@@ -88,11 +93,12 @@ namespace MiniSupermarket.WinForms {
             int id = int.Parse(txtCustomerId.Text);
             int.TryParse(txtRewardPoints.Text, out int points);
 
+            if (!addressPicker.TryGetAddress(out var address)) return;
             var updateCustomer = new {
                 CustomerId = id,
                 CustomerName = txtCustomerName.Text.Trim(),
                 PhoneNumber = txtPhoneNumber.Text.Trim(),
-                Address = txtAddress.Text.Trim(),
+                Address = address,
                 RewardPoints = points,
                 MembershipRank = string.IsNullOrWhiteSpace(cboMembershipRank.Text) ? "Chuẩn" : cboMembershipRank.Text
             };
@@ -155,7 +161,7 @@ namespace MiniSupermarket.WinForms {
             txtCustomerId.Text = "";
             txtCustomerName.Text = "";
             txtPhoneNumber.Text = "";
-            txtAddress.Text = "";
+            addressPicker.SetAddress("");
             txtRewardPoints.Text = "0";
             cboMembershipRank.SelectedIndex = 0;
         }

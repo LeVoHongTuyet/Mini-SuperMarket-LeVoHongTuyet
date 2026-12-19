@@ -24,74 +24,69 @@ public class FormProductManagement : Form
     private readonly Button _delete;
     private int? _selectedId;
 
-    internal event EventHandler? NavigateToCategories;
-    internal event EventHandler? NavigateToCustomers;
 
     public FormProductManagement()
     {
         Text = $"Mộc Garden - Quản lý sản phẩm - {SessionManager.CurrentRole}";
         ClientSize = new Size(1150, 700);
-        MinimumSize = new Size(1000, 650);
+        MinimumSize = new Size(860, 480);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Font;
         _unit.Items.AddRange(["kg", "g", "bó", "hộp", "túi", "quả"]);
         _unit.SelectedIndex = 0;
 
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 5, ColumnCount = 1, Padding = new Padding(12) };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 145));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 2, Padding = new Padding(12) };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 68));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         Controls.Add(layout);
+        var editor = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown,
+            WrapContents = false, AutoScroll = true, Padding = new Padding(10, 0, 0, 0) };
+        layout.Controls.Add(editor, 1, 1);
+        editor.Controls.Add(_idLabel);
+        void Field(string label, Control input)
+        {
+            editor.Controls.Add(new Label { Text = label, AutoSize = true });
+            editor.Controls.Add(input);
+        }
+        Field("Mã vạch", _barcode);
+        Field("Tên sản phẩm", _name);
+        Field("Nhóm hàng", _category);
+        Field("Giá / đơn vị", _price);
+        Field("Tồn kho", _stock);
+        Field("Đơn vị tính", _unit);
 
-        var nav = Flow();
-        nav.Controls.Add(Button("Quản lý danh mục", (_, _) => NavigateToCategories?.Invoke(this, EventArgs.Empty)));
-        nav.Controls.Add(Button("Quản lý khách hàng", (_, _) => NavigateToCustomers?.Invoke(this, EventArgs.Empty)));
-        nav.Controls.Add(_idLabel);
-        layout.Controls.Add(nav, 0, 0);
-
-        var editor = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 3 };
-        editor.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
-        editor.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        editor.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
-        editor.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        AddField(editor, "Mã vạch", _barcode, 0, 0);
-        AddField(editor, "Tên sản phẩm", _name, 0, 1);
-        AddField(editor, "Nhóm hàng", _category, 0, 2);
-        AddField(editor, "Giá / đơn vị", _price, 2, 0);
-        AddField(editor, "Tồn kho", _stock, 2, 1);
-        AddField(editor, "Đơn vị tính", _unit, 2, 2);
-        layout.Controls.Add(editor, 0, 1);
-
-        var actions = Flow();
+        var actions = new FlowLayoutPanel { Width = 255, Height = 130 };
         actions.Controls.Add(ActionButton("Thêm mới", async () => await SaveAsync(false)));
         actions.Controls.Add(ActionButton("Cập nhật", async () => await SaveAsync(true)));
         _delete = ActionButton("Xóa", DeleteAsync);
         actions.Controls.Add(_delete);
         actions.Controls.Add(Button("Nhập mới", (_, _) => ClearEditor()));
         actions.Controls.Add(ActionButton("Tải lại", async () => { await LoadCategoriesAsync(); await LoadProductsAsync(); }));
-        layout.Controls.Add(actions, 0, 2);
+        editor.Controls.Add(actions);
 
         var search = Flow();
         search.Controls.Add(_keyword);
         search.Controls.Add(_filter);
         search.Controls.Add(ActionButton("Tìm / Lọc", LoadProductsAsync));
         search.Controls.Add(ActionButton("Tất cả", async () => { _keyword.Clear(); _filter.SelectedIndex = 0; await LoadProductsAsync(); }));
-        layout.Controls.Add(search, 0, 3);
-        layout.Controls.Add(_grid, 0, 4);
+        layout.Controls.Add(search, 0, 0);
+        layout.SetColumnSpan(search, 2);
+        layout.Controls.Add(_grid, 0, 1);
 
-        AddColumn(nameof(ProductDto.ProductId), "ID", 35);
+        AddColumn(nameof(ProductDto.ProductId), "Mã", 50);
+        _grid.Columns[0].MinimumWidth = 50;
         AddColumn(nameof(ProductDto.Barcode), "Mã vạch", 90);
         AddColumn(nameof(ProductDto.ProductName), "Sản phẩm", 140);
         AddColumn(nameof(ProductDto.CategoryName), "Nhóm hàng", 110);
-        AddColumn(nameof(ProductDto.Price), "Giá / đơn vị", 90, "N2");
-        AddColumn(nameof(ProductDto.StockQuantity), "Tồn kho", 75, "N3");
-        AddColumn(nameof(ProductDto.Unit), "Đơn vị", 55);
+        AddColumn(nameof(ProductDto.Price), "Đơn giá", 90, "#,##0.##");
+        AddColumn(nameof(ProductDto.StockQuantity), "Tồn", 70, "#,##0.###");
+        AddColumn(nameof(ProductDto.Unit), "ĐVT", 55);
         _grid.CellClick += (_, e) => { if (e.RowIndex >= 0 && _grid.Rows[e.RowIndex].DataBoundItem is ProductDto p) SelectProduct(p); };
         Load += async (_, _) => await RunAsync(async () => { await LoadCategoriesAsync(); await LoadProductsAsync(); });
         Activated += async (_, _) => { if (IsHandleCreated && Visible) await RefreshCategoriesAsync(); };
-        _delete.Enabled = SessionManager.CurrentRole == "Admin";
+        _delete.Enabled = SessionManager.CurrentRole is "Admin" or "Warehouse";
     }
 
     private static FlowLayoutPanel Flow() => new() { Dock = DockStyle.Fill, WrapContents = false };
@@ -106,11 +101,6 @@ public class FormProductManagement : Form
         var button = Button(text, async (_, _) => await RunAsync(action));
         _actionButtons.Add(button);
         return button;
-    }
-    private static void AddField(TableLayoutPanel panel, string text, Control input, int col, int row)
-    {
-        panel.Controls.Add(new Label { Text = text, AutoSize = true, Padding = new Padding(0, 6, 0, 0) }, col, row);
-        panel.Controls.Add(input, col + 1, row);
     }
     private void AddColumn(string property, string title, int weight, string? format = null)
     {
@@ -135,7 +125,7 @@ public class FormProductManagement : Form
         {
             _busy = false;
             foreach (var button in _actionButtons) button.Enabled = true;
-            _delete.Enabled = SessionManager.CurrentRole == "Admin";
+            _delete.Enabled = SessionManager.CurrentRole is "Admin" or "Warehouse";
         }
     }
 
@@ -206,7 +196,7 @@ public class FormProductManagement : Form
     }
     private async Task DeleteAsync()
     {
-        if (SessionManager.CurrentRole != "Admin") throw new InvalidOperationException("Chỉ Admin được xóa sản phẩm!");
+        if (SessionManager.CurrentRole is not ("Admin" or "Warehouse")) throw new InvalidOperationException("Chỉ Admin và thủ kho được xóa sản phẩm!");
         if (!_selectedId.HasValue) throw new InvalidOperationException("Vui lòng chọn sản phẩm cần xóa!");
         if (MessageBox.Show($"Xóa sản phẩm {_name.Text}?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         using var response = await _client.DeleteAsync($"products/{_selectedId}");

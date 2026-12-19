@@ -1,32 +1,22 @@
 using System.Net.Http.Json;
 using System.Windows.Forms;
-using System.Net.Http.Headers;
 
 namespace MiniSupermarket.WinForms {
     public partial class FormCategoryManagement : Form
     {
 
-        // Khởi tạo HttpClient tĩnh kết nối trực tiếp đến Web API (Đảm bảo số Port https://localhost:7123 khớp với API của bạn)
-        private static readonly HttpClient _client = new HttpClient
-        {
-            BaseAddress = new Uri("https://localhost:7123/api/")
-        };
+        private static HttpClient _client => ApiClientService.Client;
 
         public FormCategoryManagement()
         {
             InitializeComponent();
-            AddProductNavigation();
-            btnDelete.Enabled = SessionManager.CurrentRole == "Admin";
+            btnDelete.Enabled = SessionManager.CurrentRole is "Admin" or "Warehouse";
 
-            // Đính kèm Token vào Header theo chuẩn Bearer Authentication
-            if (!string.IsNullOrEmpty(SessionManager.JwtToken))
-            {
-                _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", SessionManager.JwtToken);
-            }
+
         }
 
         // Sự kiện Form vừa bật lên: Tự động tải dữ liệu từ API lên bảng
-        private async void FormCategoryManagement_Load(object sender, EventArgs e)
+        private async void FormCategoryManagement_Load(object? sender, EventArgs e)
         {
             await LoadDataAsync();
         }
@@ -47,25 +37,25 @@ namespace MiniSupermarket.WinForms {
         }
 
         // Nút Tải lại dữ liệu (Refresh)
-        private async void btnLoad_Click(object sender, EventArgs e)
+        private async void btnLoad_Click(object? sender, EventArgs e)
         {
             await LoadDataAsync();
         }
 
         // Sự kiện khi click vào một dòng trên DataGridView: Đưa dữ liệu lên các ô nhập (TextBox) để chuẩn bị Sửa/Xóa
-        private void dgvCategories_CellClick(object sender, DataGridViewCellEventArgs e)
+        private void dgvCategories_CellClick(object? sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex >= 0)
             {
                 DataGridViewRow row = dgvCategories.Rows[e.RowIndex];
-                txtId.Text = row.Cells["CategoryId"].Value.ToString();
-                txtCategoryName.Text = row.Cells["CategoryName"].Value.ToString();
+                txtId.Text = row.Cells["CategoryId"].Value?.ToString() ?? string.Empty;
+                txtCategoryName.Text = row.Cells["CategoryName"].Value?.ToString() ?? string.Empty;
                 txtDescription.Text = row.Cells["Description"]?.Value?.ToString() ?? string.Empty;
             }
         }
 
         // Nút THÊM MỚI (CREATE): Gửi dữ liệu POST lên Web API
-        private async void btnAdd_Click(object sender, EventArgs e)
+        private async void btnAdd_Click(object? sender, EventArgs e)
         {
             var newCat = new
             {
@@ -87,7 +77,7 @@ namespace MiniSupermarket.WinForms {
         }
 
         // Nút CẬP NHẬT (UPDATE): Gửi dữ liệu PUT lên Web API theo ID
-        private async void btnUpdate_Click(object sender, EventArgs e)
+        private async void btnUpdate_Click(object? sender, EventArgs e)
         {
             if (string.IsNullOrEmpty(txtId.Text))
             {
@@ -116,11 +106,11 @@ namespace MiniSupermarket.WinForms {
         }
 
         // Nút XÓA (DELETE): Gửi request DELETE lên Web API theo ID
-        private async void btnDelete_Click(object sender, EventArgs e)
+        private async void btnDelete_Click(object? sender, EventArgs e)
         {
-            if (SessionManager.CurrentRole != "Admin")
+            if (SessionManager.CurrentRole is not ("Admin" or "Warehouse"))
             {
-                MessageBox.Show("Chỉ Admin được phép xóa nhóm hàng!", "Không có quyền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Chỉ Admin và thủ kho được phép xóa nhóm hàng!", "Không có quyền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -148,7 +138,7 @@ namespace MiniSupermarket.WinForms {
         }
 
         // Nút TÌM KIẾM (SEARCH): Gọi API lọc danh mục theo từ khóa Query String
-        private async void btnSearch_Click(object sender, EventArgs e)
+        private async void btnSearch_Click(object? sender, EventArgs e)
         {
             string keyword = txtKeyword.Text.Trim();
             if (string.IsNullOrEmpty(keyword))
@@ -176,7 +166,7 @@ namespace MiniSupermarket.WinForms {
             txtDescription.Text = "";
         }
 
-        private void dgvCategories_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        private void dgvCategories_CellContentClick(object? sender, DataGridViewCellEventArgs e)
         {
 
         }

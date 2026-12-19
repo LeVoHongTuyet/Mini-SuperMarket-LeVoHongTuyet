@@ -7,15 +7,14 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        // Thay đổi Form khởi chạy đầu tiên là FormLogin thay vì Form quản lý
-        using var loginForm = new FormLogin();
-        if (loginForm.ShowDialog() != DialogResult.OK)
+        while (true)
         {
-            return;
+            using var login = new FormLogin();
+            if (login.ShowDialog() != DialogResult.OK) return;
+            using var shell = new FormMainShell();
+            Application.Run(shell);
+            ApiClientService.Logout();
+            if (!shell.LoggedOut) return;
         }
-
-        // Sau khi đăng nhập thành công, giữ luồng chuyển giữa hai form quản lý hiện có
-        using var context = new ManagementApplicationContext();
-        Application.Run(context);
     }
 }

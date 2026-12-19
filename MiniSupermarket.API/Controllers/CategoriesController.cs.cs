@@ -19,6 +19,7 @@ namespace MiniSupermarket.API.Controllers
         }
 
         // Lấy danh sách nhóm hàng của Mộc Garden từ SQL Server.
+        [Authorize(Roles = "Admin,Warehouse")]
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
@@ -28,6 +29,7 @@ namespace MiniSupermarket.API.Controllers
             return Ok(categories);
         }
 
+        [Authorize(Roles = "Admin,Warehouse")]
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
@@ -39,6 +41,7 @@ namespace MiniSupermarket.API.Controllers
             return Ok(category);
         }
 
+        [Authorize(Roles = "Admin,Warehouse")]
         [HttpGet("search")]
         public async Task<IActionResult> Search([FromQuery] string keyword)
         {
@@ -54,20 +57,21 @@ namespace MiniSupermarket.API.Controllers
             return Ok(result);
         }
 
-        [HttpGet("admin-dashboard")]
         [Authorize(Roles = "Admin")]
+        [HttpGet("admin-dashboard")]
         public IActionResult GetAdminDashboard()
         {
             return Ok(new { message = "Chào mừng Admin! Bạn có toàn quyền quản trị Mộc Garden." });
         }
 
-        [HttpGet("staff-pos")]
         [Authorize(Roles = "Admin,Cashier")]
+        [HttpGet("staff-pos")]
         public IActionResult GetStaffPos()
         {
             return Ok(new { message = "Màn hình POS Thu ngân Mộc Garden sẵn sàng phục vụ bán hàng." });
         }
 
+        [Authorize(Roles = "Admin,Warehouse")]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] Category newCat)
         {
@@ -83,6 +87,7 @@ namespace MiniSupermarket.API.Controllers
             return CreatedAtAction(nameof(GetById), new { id = category.CategoryId }, category);
         }
 
+        [Authorize(Roles = "Admin,Warehouse")]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] Category updateCat)
         {
@@ -98,8 +103,8 @@ namespace MiniSupermarket.API.Controllers
             return NoContent();
         }
 
+        [Authorize(Roles = "Admin,Warehouse")]
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
             var category = await _context.Categories.FindAsync(id);

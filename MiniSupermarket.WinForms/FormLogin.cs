@@ -11,7 +11,7 @@ namespace MiniSupermarket.WinForms
         private async void btnLogin_Click(object? sender, EventArgs e)
         {
             string username = txtUser.Text.Trim();
-            string password = txtPass.Text.Trim();
+            string password = txtPass.Text;
 
             // Kiểm tra ràng buộc cơ bản phía Client
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
@@ -28,9 +28,6 @@ namespace MiniSupermarket.WinForms
                 {
                     if (IsDisposed) return;
 
-                    MessageBox.Show($"Đăng nhập thành công với quyền: {SessionManager.CurrentRole}", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                    // Đóng form đăng nhập để Program.cs mở các form quản lý qua ManagementApplicationContext
                     DialogResult = DialogResult.OK;
                     Close();
                 }

@@ -30,7 +30,6 @@ namespace MiniSupermarket.WinForms
             btnUpdate = new Button();
             btnDelete = new Button();
             btnSearch = new Button();
-            btnCategories = new Button();
             lblCustomerId = new Label();
             lblCustomerName = new Label();
             lblPhoneNumber = new Label();
@@ -172,14 +171,6 @@ namespace MiniSupermarket.WinForms
             //
             // FormCustomerManagement
             //
-            btnCategories.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btnCategories.Location = new Point(890, 20);
-            btnCategories.Name = "btnCategories";
-            btnCategories.Size = new Size(186, 34);
-            btnCategories.TabIndex = 13;
-            btnCategories.Text = "Nhóm hàng →";
-            btnCategories.UseVisualStyleBackColor = true;
-            btnCategories.Click += btnCategories_Click;
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1100, 650);
@@ -189,7 +180,6 @@ namespace MiniSupermarket.WinForms
                 txtCustomerId, txtCustomerName, txtPhoneNumber, txtAddress,
                 txtRewardPoints, txtKeyword, cboMembershipRank,
                 btnLoad, btnAdd, btnUpdate, btnDelete, btnSearch, dgvCustomers,
-                btnCategories
             });
             MinimumSize = new Size(1040, 550);
             Name = "FormCustomerManagement";
@@ -214,7 +204,6 @@ namespace MiniSupermarket.WinForms
         private Button btnUpdate = null!;
         private Button btnDelete = null!;
         private Button btnSearch = null!;
-        private Button btnCategories = null!;
         private Label lblCustomerId = null!;
         private Label lblCustomerName = null!;
         private Label lblPhoneNumber = null!;

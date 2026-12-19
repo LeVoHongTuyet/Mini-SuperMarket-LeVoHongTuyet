@@ -6,7 +6,9 @@ using Microsoft.OpenApi.Models;
 using System.Text;
 
 var seedRequested = args.Contains("--seed-data");
-var builder = WebApplication.CreateBuilder(args.Where(a => a != "--seed-data").ToArray());
+var lesson4 = args.Contains("--seed-buoi4");
+var migrateOnly = args.Contains("--migrate");
+var builder = WebApplication.CreateBuilder(args.Where(a => a is not ("--seed-data" or "--seed-buoi4" or "--migrate")).ToArray());
 
 // Kết nối cơ sở dữ liệu SQL Server cho Tiệm Rau củ quả sạch Mộc Garden.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
@@ -32,6 +34,20 @@ builder.Services.AddAuthentication(options => {
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtSecret)),
         ValidateIssuer = false,
         ValidateAudience = false
+    };
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async ctx =>
+        {
+            var db = ctx.HttpContext.RequestServices.GetRequiredService<SupermarketDbContext>();
+            var username = ctx.Principal?.Identity?.Name;
+            // Tên đăng nhập có thể được đổi và cấp lại cho một nhân viên khác.
+            var id = ctx.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(id, out var userId)) { ctx.Fail("Phiên không hợp lệ."); return; }
+            var role = await db.Users.Where(u => u.UserId == userId && u.Username == username && u.IsActive)
+                .Select(u => u.Role).SingleOrDefaultAsync();
+            if (role == null || ctx.Principal?.IsInRole(role) != true) ctx.Fail("Phiên không hợp lệ.");
+        }
     };
 });
 
@@ -71,12 +87,14 @@ builder.Services.ConfigureSwaggerGen(options =>
 var app = builder.Build();
 
 // Chạy có chủ đích, không tự thêm lại dữ liệu mỗi lần mở API.
-if (seedRequested)
+if (seedRequested || lesson4 || migrateOnly)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<SupermarketDbContext>();
     await db.Database.MigrateAsync();
-    await MocGardenSeeder.SeedAsync(db);
+    if (migrateOnly) return;
+    if (seedRequested) await MocGardenSeeder.SeedAsync(db);
+    if (lesson4) await Lesson4Accounts.SeedAsync(db);
     Console.WriteLine($"Mộc Garden seed hoàn tất: Users={await db.Users.CountAsync()}, Categories={await db.Categories.CountAsync()}, Products={await db.Products.CountAsync()}, Customers={await db.Customers.CountAsync()}, Orders={await db.Orders.CountAsync()}, OrderDetails={await db.OrderDetails.CountAsync()}");
     return;
 }

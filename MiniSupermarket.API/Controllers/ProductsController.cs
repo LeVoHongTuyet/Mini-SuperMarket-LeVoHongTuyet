@@ -10,7 +10,7 @@ namespace MiniSupermarket.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin,Cashier")]
+[Authorize(Roles = "Admin,Cashier,Warehouse")]
 public class ProductsController(SupermarketDbContext context) : ControllerBase
 {
     private IQueryable<Product> ReadProducts() => context.Products.AsNoTracking().Include(p => p.Category);
@@ -19,6 +19,7 @@ public class ProductsController(SupermarketDbContext context) : ControllerBase
         p.ProductId, p.Barcode, p.ProductName, p.Price, p.StockQuantity,
         p.Unit, p.CategoryId, p.Category?.CategoryName ?? string.Empty);
 
+    [Authorize(Roles = "Admin,Warehouse")]
     [HttpGet]
     [HttpGet("search")]
     public async Task<IActionResult> GetAll([FromQuery] string? keyword, [FromQuery] int? categoryId)
@@ -34,12 +35,22 @@ public class ProductsController(SupermarketDbContext context) : ControllerBase
         return Ok(products.Select(ToResponse));
     }
 
+    [Authorize(Roles = "Admin,Warehouse")]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {
         var product = await ReadProducts().SingleOrDefaultAsync(p => p.ProductId == id);
         return product == null ? NotFound(new { message = "Không tìm thấy sản phẩm!" }) : Ok(ToResponse(product));
     }
+
+    [Authorize(Roles = "Admin,Cashier")]
+    [HttpGet("pos")]
+    public async Task<IActionResult> PosCatalog() => Ok(await context.Products.AsNoTracking()
+        .Where(p => p.StockQuantity >= 1)
+        .OrderBy(p => p.ProductName)
+        .Select(p => new { p.Barcode, p.ProductName, p.Price, p.Unit, p.CategoryId,
+            CategoryName = p.Category!.CategoryName })
+        .ToListAsync());
 
     [HttpGet("barcode/{barcode}")]
     public async Task<IActionResult> GetByBarcode(string barcode)
@@ -79,6 +90,7 @@ public class ProductsController(SupermarketDbContext context) : ControllerBase
         return null;
     }
 
+    [Authorize(Roles = "Admin,Warehouse")]
     [HttpPost]
     public async Task<IActionResult> Create(ProductRequest request)
     {
@@ -93,6 +105,7 @@ public class ProductsController(SupermarketDbContext context) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = product.ProductId }, ToResponse(product));
     }
 
+    [Authorize(Roles = "Admin,Warehouse")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, ProductRequest request)
     {
@@ -105,7 +118,7 @@ public class ProductsController(SupermarketDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Warehouse")]
     public async Task<IActionResult> Delete(int id)
     {
         var product = await context.Products.FindAsync(id);

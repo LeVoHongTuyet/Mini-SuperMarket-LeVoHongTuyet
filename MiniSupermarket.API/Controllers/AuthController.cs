@@ -35,11 +35,11 @@ namespace MiniSupermarket.API.Controllers
             {
                 return Unauthorized(new { success = false, message = "Sai tài khoản hoặc mật khẩu!" });
             }
-            var token = GenerateJwtToken(user.Username, user.Role);
+            var token = GenerateJwtToken(user.UserId, user.Username, user.Role);
             return Ok(new { success = true, token, role = user.Role });
         }
 
-        private string GenerateJwtToken(string username, string role)
+        private string GenerateJwtToken(int userId, string username, string role)
         {
             var tokenHandler = new JwtSecurityTokenHandler();
             // Lấy khóa bí mật từ appsettings.json
@@ -48,6 +48,7 @@ namespace MiniSupermarket.API.Controllers
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(new[] {
+                    new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
                     new Claim(ClaimTypes.Name, username),
                     new Claim(ClaimTypes.Role, role)
                 }),

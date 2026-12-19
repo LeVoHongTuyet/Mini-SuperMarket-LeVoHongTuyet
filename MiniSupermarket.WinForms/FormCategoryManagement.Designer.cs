@@ -27,7 +27,6 @@ namespace MiniSupermarket.WinForms
             btnUpdate = new Button();
             btnDelete = new Button();
             btnSearch = new Button();
-            btnCustomers = new Button();
             lblId = new Label();
             lblCategoryName = new Label();
             lblDescription = new Label();
@@ -188,14 +187,6 @@ namespace MiniSupermarket.WinForms
             // 
             // FormCategoryManagement
             // 
-            btnCustomers.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            btnCustomers.Location = new Point(865, 24);
-            btnCustomers.Name = "btnCustomers";
-            btnCustomers.Size = new Size(230, 42);
-            btnCustomers.TabIndex = 10;
-            btnCustomers.Text = "Khách hàng →";
-            btnCustomers.UseVisualStyleBackColor = true;
-            btnCustomers.Click += btnCustomers_Click;
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1125, 718);
@@ -213,7 +204,6 @@ namespace MiniSupermarket.WinForms
             Controls.Add(btnDelete);
             Controls.Add(btnSearch);
             Controls.Add(dgvCategories);
-            Controls.Add(btnCustomers);
             Margin = new Padding(4, 4, 4, 4);
             MinimumSize = new Size(970, 586);
             Name = "FormCategoryManagement";
@@ -235,7 +225,6 @@ namespace MiniSupermarket.WinForms
         private Button btnUpdate = null!;
         private Button btnDelete = null!;
         private Button btnSearch = null!;
-        private Button btnCustomers = null!;
         private Label lblId = null!;
         private Label lblCategoryName = null!;
         private Label lblDescription = null!;
