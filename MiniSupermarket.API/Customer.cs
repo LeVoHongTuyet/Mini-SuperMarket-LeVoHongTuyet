@@ -1,24 +1,32 @@
-﻿namespace MiniSupermarket.API.Models
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace MiniSupermarket.API.Models
 {
-    // Lớp biểu diễn thực thể Khách hàng thân thiết trong siêu thị mini
+    [Table("Customers")]
     public class Customer
     {
-        // Mã định danh khách hàng (Khóa chính)
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int CustomerId { get; set; }
 
-        // Họ và tên khách hàng (Bắt buộc)
+        [Required(ErrorMessage = "Tên khách hàng không được để trống!")]
+        [StringLength(100, MinimumLength = 2)]
         public string CustomerName { get; set; } = string.Empty;
 
-        // Số điện thoại liên hệ / tra cứu tích điểm (Bắt buộc)
+        [Required(ErrorMessage = "Số điện thoại không được để trống!")]
+        [Column(TypeName = "varchar(15)")]
+        [RegularExpression(@"^0\d{9}$", ErrorMessage = "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0!")]
         public string PhoneNumber { get; set; } = string.Empty;
 
-        // Địa chỉ khách hàng (Có thể để trống)
+        [StringLength(200)]
         public string? Address { get; set; }
 
-        // Điểm tích lũy thành viên (Mặc định là 0)
+        [Range(0, 1000000)]
         public int RewardPoints { get; set; } = 0;
 
-        // Hạng thẻ thành viên (Chuẩn, Bạc, Vàng, Bạch Kim)
+        [Required]
+        [StringLength(50)]
         public string MembershipRank { get; set; } = "Chuẩn";
     }
 }

@@ -11,7 +11,10 @@ namespace MiniSupermarket.WinForms {
 
         public FormCustomerManagement() {
             InitializeComponent();
+            AddProductNavigation();
             btnDelete.Enabled = SessionManager.CurrentRole == "Admin";
+            if (!btnDelete.Enabled) btnDelete.Text = "Xóa (Chỉ Admin)";
+            Text = $"Mộc Garden - Quản lý Khách hàng - {SessionManager.CurrentRole}";
 
             // Đính kèm Token vào Header theo chuẩn Bearer Authentication
             if (!string.IsNullOrEmpty(SessionManager.JwtToken))

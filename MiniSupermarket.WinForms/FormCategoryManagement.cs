@@ -15,6 +15,7 @@ namespace MiniSupermarket.WinForms {
         public FormCategoryManagement()
         {
             InitializeComponent();
+            AddProductNavigation();
             btnDelete.Enabled = SessionManager.CurrentRole == "Admin";
 
             // Đính kèm Token vào Header theo chuẩn Bearer Authentication

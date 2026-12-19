@@ -1,11 +1,26 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.EntityFrameworkCore;
+using MiniSupermarket.API.Data;
 using Microsoft.OpenApi.Models;
 using System.Text;
 
-var builder = WebApplication.CreateBuilder(args);
+var seedRequested = args.Contains("--seed-data");
+var builder = WebApplication.CreateBuilder(args.Where(a => a != "--seed-data").ToArray());
+
+// Kết nối cơ sở dữ liệu SQL Server cho Tiệm Rau củ quả sạch Mộc Garden.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Chưa cấu hình ConnectionStrings:DefaultConnection.");
+builder.Services.AddDbContext<SupermarketDbContext>(options =>
+    options.UseSqlServer(connectionString));
+
 // Cấu hình dịch vụ xác thực JWT Bearer
-var jwtSecret = builder.Configuration["JwtSettings:Secret"] ?? "SupermarketSecretKeyDoAnMonHoc2026SecureString!!";
+var jwtSecret = builder.Configuration["JwtSettings:Secret"];
+if (string.IsNullOrWhiteSpace(jwtSecret))
+{
+    jwtSecret = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+    builder.Configuration["JwtSettings:Secret"] = jwtSecret;
+}
 
 builder.Services.AddAuthentication(options => {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -54,6 +69,17 @@ builder.Services.ConfigureSwaggerGen(options =>
 });
 
 var app = builder.Build();
+
+// Chạy có chủ đích, không tự thêm lại dữ liệu mỗi lần mở API.
+if (seedRequested)
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<SupermarketDbContext>();
+    await db.Database.MigrateAsync();
+    await MocGardenSeeder.SeedAsync(db);
+    Console.WriteLine($"Mộc Garden seed hoàn tất: Users={await db.Users.CountAsync()}, Categories={await db.Categories.CountAsync()}, Products={await db.Products.CountAsync()}, Customers={await db.Customers.CountAsync()}, Orders={await db.Orders.CountAsync()}, OrderDetails={await db.OrderDetails.CountAsync()}");
+    return;
+}
 
 // Cấu hình sử dụng Swagger ở môi trường phát triển
 if (app.Environment.IsDevelopment())
